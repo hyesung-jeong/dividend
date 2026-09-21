@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>커버드콜 배당 계산기 v3.3</title>
+<title>커버드콜 배당 계산기 v3.5</title>
 <style>
 :root{--paper:#FAFAF7;--ink:#1A1D1A;--mute:#6B6F6A;--line:#DEDDD5;
  --a:#0F6E56;--b:#C08A3E;--c:#4E86A8;--gold:#8A6D1F}
@@ -21,6 +21,9 @@ body{background:var(--paper);color:var(--ink);
 .tabs button.tb{font:inherit;font-size:11px;padding:5px 12px;border:1px solid var(--line);
  background:#fff;color:var(--mute);border-radius:4px 4px 0 0;cursor:pointer;border-bottom:2px solid transparent}
 .tabs button.tb[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs button.tx{font:inherit;font-size:11px;padding:4px 7px;border:1px solid var(--line);background:#fff;color:var(--mute);border-radius:4px;cursor:pointer}
+.tabs button.tx:hover{color:var(--ink);border-color:var(--ink)}
+.tabs button.tadd{font:inherit;font-size:11px;padding:5px 10px;border:1px dashed var(--line);background:transparent;color:var(--mute);border-radius:4px;cursor:pointer}
 .tabs .cmp{margin-left:auto;font-size:10.5px;color:var(--mute)}
 .tabs .cmp b{color:var(--ink)}
 .band{display:grid;grid-template-columns:210px 1fr;gap:12px;margin-bottom:12px}
@@ -81,7 +84,7 @@ table.t th:first-child,table.t td:first-child{text-align:left}
 <div class="wrap">
 
 <div class="top">
-  <h1>커버드콜 배당 계산기</h1><span class="ver">v3.3</span>
+  <h1>커버드콜 배당 계산기</h1><span class="ver">v3.5</span>
   <span class="d" id="saveState" style="cursor:pointer" title="클릭하면 사용자 코드를 바꿉니다">☁ 확인 중…</span>
   <button class="reset" id="saveBtn" style="margin-left:8px">☁ 전체 저장</button>
   <button class="reset" id="shareBtn">공유 이미지</button>
@@ -89,11 +92,7 @@ table.t th:first-child,table.t td:first-child{text-align:left}
 </div>
 
 <div class="tabs" id="tabs">
-  <button class="tb" data-t="0" aria-pressed="true">시나리오 A</button>
-  <button class="tb" data-t="1">B</button>
-  <button class="tb" data-t="2">C</button>
-  <button class="tb" data-t="3">D</button>
-  <button class="tb" data-t="4">보유 현황</button>
+  <span id="tabList" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center"></span>
   <span class="cmp" id="cmpBar"></span>
 </div>
 
@@ -486,7 +485,8 @@ document.querySelectorAll('input[type=range]').forEach(r=>{
 // ── 탭(시나리오) ───────────────────────────────
 const FIELDS=['cap','fx','w0','w1','w2','w3','w4','w5','pctl','tax','cash','p0','p1','p2','p3','p4','q0','q1','q2','q3','q4','qcash'];
 let tab=0;
-const TABS=[0,1,2,3,4].map(()=>null);
+let TABS=[{name:'시나리오 A',data:null},{name:'시나리오 B',data:null},{name:'시나리오 C',data:null},
+          {name:'시나리오 D',data:null},{name:'보유 현황',data:null,hold:true}];
 function snapshot(){const o={mode,tgAll,basis,hold};FIELDS.forEach(k=>o[k]=$(k).value);return o;}
 function restore(o){if(!o)return;FIELDS.forEach(k=>{if(o[k]!==undefined)$(k).value=o[k];});
   mode=o.mode;tgAll=o.tgAll;basis=o.basis||'pct';hold=!!o.hold;
@@ -520,21 +520,62 @@ function monthlyOf(o){ // 저장된 시나리오의 세후 월 배당 (간이 �
 }
 function paintTabs(){
   const cur=snapshot();
-  $('cmpBar').innerHTML=[0,1,2,3,4].map(i=>{
-    const o = i===tab?cur:TABS[i];
-    const m = monthlyOf(o);
-    return (i<4?'ABCD'[i]:'보유')+' <b>'+(m!==null?won(m):'—')+'</b>';
+  $('cmpBar').innerHTML=TABS.map((t,i)=>{
+    const m=monthlyOf(i===tab?cur:t.data);
+    return esc(t.name)+' <b>'+(m!==null?won(m):'—')+'</b>';
   }).join(' · ');
 }
+function renderTabs(){
+  let h='';
+  TABS.forEach((t,i)=>{
+    h+='<button class="tb" data-t="'+i+'" aria-pressed="'+(i===tab)+'">'+(t.hold?'📦 ':'')+esc(t.name)+'</button>';
+    if(i===tab) h+='<button class="tx" data-act="ren" title="이름 변경">✎ 이름</button><button class="tx" data-act="del" title="삭제">✕ 삭제</button>';
+  });
+  h+='<button class="tadd" data-act="addS">+ 시나리오</button><button class="tadd" data-act="addH">+ 보유</button>';
+  $('tabList').innerHTML=h;
+}
+function setHoldUI(v){hold=v;[...$('inpSeg').children].forEach(x=>x.setAttribute('aria-pressed',(x.dataset.h==='1')===hold));}
+function switchTo(i){
+  if(i===tab) return;
+  if(tab>=0&&TABS[tab]) TABS[tab].data=snapshot();
+  tab=i;
+  const t=TABS[tab];
+  if(t.data) restore(t.data);
+  else { resetAlloc(); resetAssume(); setHoldUI(!!t.hold); }
+  renderTabs(); calc();
+}
+function nextName(prefix){
+  for(let n=1;n<100;n++){ const nm=prefix+' '+n; if(!TABS.some(t=>t.name===nm)) return nm; }
+  return prefix;
+}
 $('tabs').addEventListener('click',e=>{
-  const b=e.target.closest('button.tb'); if(!b) return;
-  TABS[tab]=snapshot();
-  tab=parseInt(b.dataset.t);
-  [...$('tabs').querySelectorAll('button.tb')].forEach(x=>x.setAttribute('aria-pressed',x===b));
-  if(TABS[tab]) restore(TABS[tab]);
-  else if(tab===4){hold=true;[...$('inpSeg').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.h==='1'));}
-  calc();
+  const b=e.target.closest('button'); if(!b||!$('tabList').contains(b)) return;
+  if(b.classList.contains('tb')){
+    const i=parseInt(b.dataset.t);
+    if(i===tab){ const nm=prompt('탭 이름', TABS[tab].name); if(nm&&nm.trim()){ TABS[tab].name=nm.trim(); renderTabs(); paintTabs(); } return; }
+    switchTo(i); return; }
+  const act=b.dataset.act;
+  if(act==='addS'||act==='addH'){
+    const isH=act==='addH';
+    const nm=prompt('새 '+(isH?'보유 현황':'시나리오')+' 이름', nextName(isH?'보유':'시나리오'));
+    if(nm===null) return;
+    TABS[tab].data=snapshot();
+    TABS.push({name:(nm.trim()||nextName(isH?'보유':'시나리오')),data:null,hold:isH});
+    tab=-1; switchTo(TABS.length-1);
+  } else if(act==='ren'){
+    const nm=prompt('탭 이름', TABS[tab].name);
+    if(nm&&nm.trim()){ TABS[tab].name=nm.trim(); renderTabs(); paintTabs(); }
+  } else if(act==='del'){
+    if(TABS.length<=1){ alert('탭은 최소 1개 있어야 합니다.'); return; }
+    if(!confirm('"'+TABS[tab].name+'" 탭을 삭제할까요?\n(☁ 전체 저장을 눌러야 서버에도 반영됩니다)')) return;
+    TABS.splice(tab,1);
+    tab=Math.min(tab,TABS.length-1);
+    const t=TABS[tab];
+    if(t.data) restore(t.data); else { resetAlloc(); resetAssume(); setHoldUI(!!t.hold); }
+    renderTabs(); calc();
+  }
 });
+renderTabs();
 const _calc=calc;
 calc=function(){_calc();paintTabs();};
 
@@ -654,14 +695,202 @@ function status(t,c){ const e=$('saveState'); if(!e) return; e.textContent=t; e.
 function snapAt(){ const ls=safeLS(); const v=ls?parseInt(ls.getItem(LS_SNAP)||'0'):0; return isNaN(v)?0:v; }
 function setSnapAt(t){ const ls=safeLS(); if(ls) try{ ls.setItem(LS_SNAP,String(t)); }catch(e){} }
 
-function collect(){ TABS[tab]=snapshot(); return {__div:1, tab, tabs:TABS, savedAt:Date.now()}; }
+function collect(){ TABS[tab].data=snapshot(); return {__div:2, tab, tabs:TABS, savedAt:Date.now()}; }
 function applyState(st){
-  if(!st||!st.tabs) return;
-  for(let i=0;i<5;i++) TABS[i]=st.tabs[i]||null;
-  tab=typeof st.tab==='number'?st.tab:0;
-  [...$('tabs').querySelectorAll('button.tb')].forEach(x=>x.setAttribute('aria-pressed',parseInt(x.dataset.t)===tab));
-  if(TABS[tab]) restore(TABS[tab]);
-  calc();
+  if(!st||!Array.isArray(st.tabs)||!st.tabs.length) return;
+  const def=['시나리오 A','시나리오 B','시나리오 C','시나리오 D','보유 현황'];
+  TABS=st.tabs.map((x,i)=> (x&&typeof x.name==='string'&&('data' in x))
+      ? {name:x.name,data:x.data||null,hold:!!x.hold}
+      : {name:def[i]||('탭 '+(i+1)),data:x||null,hold:(i===4)});      // v3.3 이전 형식 호환
+  tab=(typeof st.tab==='number'&&st.tab<TABS.length)?st.tab:0;
+  const t=TABS[tab];
+  if(t.data) restore(t.data); else { resetAlloc(); resetAssume(); setHoldUI(!!t.hold); }
+  renderTabs(); calc();
+}
+function saveLocal(){ const ls=safeLS(); if(!ls) return; try{ ls.setItem(LS_KEY,JSON.stringify(collect())); }catch(e){} }
+function loadLocal(){ const ls=safeLS(); if(!ls) return null; try{ return JSON.parse(ls.getItem(LS_KEY)||'null'); }catch(e){ return null; } }
+
+async function cloudFetch(){
+  if(!cloudOn()||!prof()) return null;
+  const r=await fetch(SUPABASE_URL+'/rest/v1/configs?id=eq.'+encodeURIComponent(rowId())+'&select=data,updated_at',{headers:headers()});
+  if(!r.ok) throw new Error('fetch '+r.status);
+  const rows=await r.json(); return rows.length?rows[0]:null;
+}
+async function cloudSaveAll(){
+  if(!cloudOn()||!prof()){ askProfile(); return; }
+  if(_busy) return;
+  _busy=true; status('☁ 저장중…','#b07d0a');
+  try{
+    const st=collect(); st.snapshotAt=st.savedAt;
+    const r=await fetch(SUPABASE_URL+'/rest/v1/configs',{method:'POST',
+      headers:{...headers(),'Prefer':'resolution=merge-duplicates'},
+      body:JSON.stringify([{id:rowId(),data:st,updated_at:new Date().toISOString()}])});
+    if(!r.ok){ let t=''; try{t=await r.text();}catch(e){} throw new Error(r.status+' '+t.slice(0,60)); }
+    saveLocal(); setSnapAt(st.savedAt);
+    const d=new Date(st.savedAt);
+    status('☁ 전체 저장됨 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+' ('+prof()+')','#1565c0');
+  }catch(e){ status('☁ 저장 실패: '+(e.message||e),'#c62828'); }
+  _busy=false;
+}
+async function cloudInit(){
+  const ls=loadLocal(); if(ls){ applyState(ls); }
+  if(!cloudOn()||!prof()){ _initDone=true; status('☁ 코드 미설정 (클릭)','#b07d0a'); return; }
+  try{
+    const row=await cloudFetch();
+    if(row&&row.data&&(row.data.savedAt||0)>snapAt()){
+      applyState(row.data); saveLocal(); setSnapAt(row.data.savedAt||Date.now());
+      status('☁ 클라우드 불러옴 ('+prof()+')','#2e7d32');
+    } else status('☁ 동기화됨 ('+prof()+')','#2e7d32');
+  }catch(e){ status('☁ 오프라인: '+(e.message||e),'#c62828'); }
+  _initDone=true;
+}
+function askProfile(){
+  const code=prompt('사용자 코드를 입력하세요.\n(폰/PC에서 같은 코드를 쓰면 설정이 공유됩니다. 예: hs1)', prof()||'');
+  if(code&&code.trim()){ const ls=safeLS(); if(ls) ls.setItem(CLOUD_PROFILE_KEY,code.trim()); setSnapAt(0); _initDone=false; cloudInit(); }
+}
+$('saveBtn').addEventListener('click',cloudSaveAll);
+$('saveState').addEventListener('click',askProfile);
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!_initDone||!prof()) return;
+  cloudFetch().then(row=>{ if(row&&row.data&&(row.data.savedAt||0)>snapAt()){
+    applyState(row.data); saveLocal(); setSnapAt(row.data.savedAt);
+    status('☁ 최신본 반영 ('+prof()+')','#2e7d32'); } }).catch(()=>{});
+});
+calc();
+if(cloudOn()&&!prof()) askProfile(); else cloudInit();
+</script>
+</body>
+</html>renderTabs();
+const _calc=calc;
+calc=function(){_calc();paintTabs();};
+
+// ── 공유 이미지 ────────────────────────────────
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function buildCard(){
+  const L=LAST; if(!L) return '';
+  const W=980, F0="'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
+  const names=[];
+  const shortN=['KODEX 200타겟위클리','KODEX 금융고배당TOP10','TIGER 배당커버드콜','JEPQ','TIGER 나스닥100 데일리'];
+  const cols=['#0F6E56','#C08A3E','#3E7CA3','#7B5EA7','#B0431F','#9A968A'];
+  const rows=[];
+  F.forEach((f,i)=>{ if(L.w[i]>0) rows.push({n:shortN[i],c:cols[i],w:L.w[i],y:L.yl[i],net:L.net[i]}); });
+  if(L.w[5]>0) rows.push({n:'현금',c:cols[5],w:L.w[5],y:(parseFloat($('cash').value)||0)/100,net:L.cashNet});
+  const t=new Date(), ds=t.getFullYear()+'.'+String(t.getMonth()+1).padStart(2,'0')+'.'+String(t.getDate()).padStart(2,'0');
+  const baseTxt=L.basis==='last'?'최근 1회 실적':L.basis==='ttm'?'최근 12개월 평균':'과거 하위 '+Math.round(L.p*100)+'% · 보수적 가정';
+  const HD=176, DN=250, LIST=Math.max(rows.length*74, DN), H=HD+40+LIST+40+112+46;
+  let g='';
+  // ── 헤더 (진한 띠) ──
+  g+='<rect x="0" y="0" width="'+W+'" height="'+HD+'" fill="#14171A"/>';
+  g+='<text x="52" y="46" font-size="13" fill="#8E948F" letter-spacing="2">MONTHLY DIVIDEND</text>';
+  g+='<text x="52" y="112" font-size="62" font-weight="800" fill="#FFFFFF">'+esc(won(L.N/12))+'</text>';
+  g+='<text x="52" y="146" font-size="15" fill="#B9BEB8">세금 제외 후 매달 들어오는 금액</text>';
+  const rx=W-52;
+  g+='<text x="'+rx+'" y="42" font-size="13" fill="#8E948F" text-anchor="end">'+ds+'</text>';
+  g+='<text x="'+rx+'" y="86" font-size="13" fill="#8E948F" text-anchor="end">투자금</text>';
+  g+='<text x="'+rx+'" y="112" font-size="26" font-weight="700" fill="#FFFFFF" text-anchor="end">'+esc(won(L.cap))+'</text>';
+  g+='<text x="'+rx+'" y="146" font-size="15" fill="#6FCCA8" text-anchor="end">세후 연 수익률 '+(L.cap>0?(L.N/L.cap*100).toFixed(2):'0')+'%</text>';
+
+  // ── 도넛 ──
+  const cx=180, cy=HD+40+DN/2, R=98, r0=62;
+  let a0=-Math.PI/2;
+  rows.forEach(rw=>{
+    const a1=a0+Math.PI*2*rw.w, big=(rw.w>0.5)?1:0;
+    const p=(rr,a)=>[(cx+rr*Math.cos(a)).toFixed(1),(cy+rr*Math.sin(a)).toFixed(1)];
+    const A=p(R,a0),B=p(R,a1),C=p(r0,a1),D=p(r0,a0);
+    g+='<path d="M'+A[0]+' '+A[1]+' A'+R+' '+R+' 0 '+big+' 1 '+B[0]+' '+B[1]
+      +' L'+C[0]+' '+C[1]+' A'+r0+' '+r0+' 0 '+big+' 0 '+D[0]+' '+D[1]+' Z" fill="'+rw.c+'"/>';
+    a0=a1;
+  });
+  g+='<text x="'+cx+'" y="'+(cy-4)+'" font-size="13" fill="#6B6F6A" text-anchor="middle">구성</text>';
+  g+='<text x="'+cx+'" y="'+(cy+22)+'" font-size="22" font-weight="700" fill="#14171A" text-anchor="middle">'+rows.length+'종목</text>';
+
+  // ── 종목 리스트 ──
+  let ly=HD+40;
+  rows.forEach(rw=>{
+    const x=340;
+    g+='<rect x="'+x+'" y="'+ly+'" width="'+(W-52-x)+'" height="62" fill="#F6F5F0"/>';
+    g+='<rect x="'+x+'" y="'+ly+'" width="6" height="62" fill="'+rw.c+'"/>';
+    g+='<text x="'+(x+22)+'" y="'+(ly+27)+'" font-size="17" font-weight="600" fill="#14171A">'+esc(rw.n)+'</text>';
+    g+='<text x="'+(x+22)+'" y="'+(ly+48)+'" font-size="13" fill="#6B6F6A">비중 '+Math.round(rw.w*100)+'%  ·  연 '+(rw.y*100).toFixed(1)+'%  ·  '+esc(won(L.cap*rw.w))+'</text>';
+    g+='<text x="'+rx+'" y="'+(ly+40)+'" font-size="26" font-weight="700" fill="#14171A" text-anchor="end">'+esc(won(rw.net/12))+'</text>';
+    ly+=74;
+  });
+
+  // ── 하단 지표 4칸 ──
+  const by=HD+40+LIST+40, BW=(W-104)/4;
+  const over=L.TAXABLE>20000000;
+  const box=[['세전 연 배당',won(L.G),'#14171A'],
+             ['세후 연 배당',won(L.N),'#14171A'],
+             ['금융소득 과표',won(L.TAXABLE),'#14171A'],
+             ['종합과세 2천만원', over?'초과 '+won(L.TAXABLE-20000000):'여유 '+won(20000000-L.TAXABLE), over?'#B0431F':'#0F6E56']];
+  box.forEach((b,i)=>{
+    const x=52+i*BW;
+    g+='<rect x="'+x+'" y="'+by+'" width="'+(BW-10)+'" height="92" fill="#FFFFFF" stroke="#DEDDD5"/>';
+    g+='<text x="'+(x+18)+'" y="'+(by+30)+'" font-size="12" fill="#6B6F6A">'+b[0]+'</text>';
+    g+='<text x="'+(x+18)+'" y="'+(by+62)+'" font-size="19" font-weight="700" fill="'+b[2]+'">'+esc(b[1])+'</text>';
+    if(i===2) g+='<text x="'+(x+18)+'" y="'+(by+80)+'" font-size="11" fill="#6B6F6A">세전의 '+(L.G>0?(L.TAXABLE/L.G*100).toFixed(0):0)+'% · 실효세율 '+(L.G>0?((L.G-L.N)/L.G*100).toFixed(1):0)+'%</text>';
+  });
+
+  // ── 각주 ──
+  g+='<rect x="0" y="'+(H-46)+'" width="'+W+'" height="46" fill="#F1EFE8"/>';
+  g+='<text x="52" y="'+(H-18)+'" font-size="12" fill="#6B6F6A">산출 기준 — '+esc(baseTxt)+' · '+(L.mode==='amt'?'주당 배당금':'배당률')+' 기준 · 상장 이후 실제 배당락 데이터 · 국내 ETF는 과세표준액에만 과세</text>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+F0+'">'
+    +'<rect width="'+W+'" height="'+H+'" fill="#FFFFFF"/>'+g+'</svg>';
+}
+$('shareBtn').addEventListener('click',()=>{
+  const svg=buildCard(); if(!svg) return;
+  const m=svg.match(/height="(\d+)"/); const CH=m?parseInt(m[1]):640;
+  const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  const img=$('cardImg');
+  const dl=$('dlLink');
+  const stamp=new Date().toISOString().slice(0,10);
+  img.src=url;                       // 먼저 화면에 표시 (항상 동작)
+  dl.href=url; dl.download='배당포트폴리오_'+stamp+'.svg';
+  $('modal').style.display='block';
+  // PNG 변환 시도 (되면 다운로드 링크를 PNG로 교체)
+  const probe=new Image();
+  probe.onload=()=>{
+    try{
+      const S=2,c=document.createElement('canvas');
+      c.width=980*S;c.height=CH*S;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(probe,0,0,c.width,c.height);
+      const png=c.toDataURL('image/png');
+      img.src=png;
+      dl.href=png; dl.download='배당포트폴리오_'+stamp+'.png';
+    }catch(e){}
+  };
+  probe.src=url;
+});
+$('modalClose').addEventListener('click',()=>$('modal').style.display='none');
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').style.display='none';});
+
+// ── 저장 / 클라우드 동기화 (SOXL 백테스트와 동일 방식) ──
+const SUPABASE_URL='https://geknetdxopjpyuhpmyyp.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdla25ldGR4b3BqcHl1aHBteXlwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMwMjgzMzEsImV4cCI6MjA5ODYwNDMzMX0.bii7QeV2iVqr4FDVv3caLcz6a5Qob4hly5OHtb6Lccc';
+const LS_KEY='div_web_v1', CLOUD_PROFILE_KEY='div_cloud_profile', LS_SNAP='div_snapshot_at';
+let _initDone=false, _busy=false;
+function safeLS(){ try{ return window.localStorage; }catch(e){ return null; } }
+function cloudOn(){ return !!(SUPABASE_URL&&SUPABASE_ANON_KEY); }
+function prof(){ const ls=safeLS(); return ls?(ls.getItem(CLOUD_PROFILE_KEY)||''):''; }
+function rowId(){ return 'div_'+prof(); }
+function headers(){ return {'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json'}; }
+function status(t,c){ const e=$('saveState'); if(!e) return; e.textContent=t; e.style.color=c||''; }
+function snapAt(){ const ls=safeLS(); const v=ls?parseInt(ls.getItem(LS_SNAP)||'0'):0; return isNaN(v)?0:v; }
+function setSnapAt(t){ const ls=safeLS(); if(ls) try{ ls.setItem(LS_SNAP,String(t)); }catch(e){} }
+
+function collect(){ TABS[tab].data=snapshot(); return {__div:2, tab, tabs:TABS, savedAt:Date.now()}; }
+function applyState(st){
+  if(!st||!Array.isArray(st.tabs)||!st.tabs.length) return;
+  const def=['시나리오 A','시나리오 B','시나리오 C','시나리오 D','보유 현황'];
+  TABS=st.tabs.map((x,i)=> (x&&typeof x.name==='string'&&('data' in x))
+      ? {name:x.name,data:x.data||null,hold:!!x.hold}
+      : {name:def[i]||('탭 '+(i+1)),data:x||null,hold:(i===4)});      // v3.3 이전 형식 호환
+  tab=(typeof st.tab==='number'&&st.tab<TABS.length)?st.tab:0;
+  const t=TABS[tab];
+  if(t.data) restore(t.data); else { resetAlloc(); resetAssume(); setHoldUI(!!t.hold); }
+  renderTabs(); calc();
 }
 function saveLocal(){ const ls=safeLS(); if(!ls) return; try{ ls.setItem(LS_KEY,JSON.stringify(collect())); }catch(e){} }
 function loadLocal(){ const ls=safeLS(); if(!ls) return null; try{ return JSON.parse(ls.getItem(LS_KEY)||'null'); }catch(e){ return null; } }
