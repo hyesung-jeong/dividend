@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>커버드콜 배당 계산기 v3.6</title>
+<title>커버드콜 배당 계산기 v3.10</title>
 <style>
 :root{--paper:#FAFAF7;--ink:#1A1D1A;--mute:#6B6F6A;--line:#DEDDD5;
  --a:#0F6E56;--b:#C08A3E;--c:#4E86A8;--gold:#8A6D1F}
@@ -64,6 +64,13 @@ input[type=range]::-moz-range-thumb{box-sizing:content-box;width:16px;height:16p
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
 .seg button{font:inherit;font-size:10.5px;padding:3px 9px;border:0;background:#fff;color:var(--mute);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.hrow .nums{display:flex;align-items:center}
+.hpct{margin-left:auto;font-size:13px;color:var(--ink)}
+.hbar{height:5px;background:#EFEEE7;border-radius:3px;overflow:hidden}
+.hbar span{display:block;height:100%}
+.wnum{width:44px;text-align:right;font:inherit;font-size:12px;font-weight:600;padding:2px 4px;margin-right:2px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink)}
+.wnum:focus{outline:none;border-color:var(--ink)}
+.code{font-size:10px;color:var(--mute);font-weight:400;margin-left:3px;letter-spacing:.02em}
 .stp{display:inline-flex;gap:3px;margin-left:7px;vertical-align:-1px}
 .stp button{width:22px;height:19px;line-height:1;border:1px solid var(--line);background:#fff;border-radius:3px;cursor:pointer;font-size:13px;color:var(--ink);padding:0;font-family:inherit;touch-action:manipulation}
 .stp button:active{background:var(--ink);color:#fff}
@@ -84,7 +91,7 @@ table.t th:first-child,table.t td:first-child{text-align:left}
 <div class="wrap">
 
 <div class="top">
-  <h1>커버드콜 배당 계산기</h1><span class="ver">v3.6</span>
+  <h1>커버드콜 배당 계산기</h1><span class="ver">v3.10</span>
   <span class="d" id="saveState" style="cursor:pointer" title="클릭하면 사용자 코드를 바꿉니다">☁ 확인 중…</span>
   <button class="reset" id="saveBtn" style="margin-left:8px">☁ 전체 저장</button>
   <button class="reset" id="shareBtn">공유 이미지</button>
@@ -133,42 +140,42 @@ table.t th:first-child,table.t td:first-child{text-align:left}
     </div>
     <div id="holdBox" style="display:none">
       <div class="rl" style="margin-bottom:4px"><span class="n">보유 주식수를 입력하면 평가금액·배당이 계산됩니다</span></div>
-      <div class="nums"><label style="width:100%"><i class="sw" style="background:#0F6E56"></i>KODEX 200타겟위클리 <input type="text" inputmode="numeric" id="q0" value="0" style="width:82px"> 주</label></div>
-      <div class="nums"><label style="width:100%"><i class="sw" style="background:#C08A3E"></i>KODEX 금융고배당TOP10 <input type="text" inputmode="numeric" id="q1" value="0" style="width:82px"> 주</label></div>
-      <div class="nums"><label style="width:100%"><i class="sw" style="background:#3E7CA3"></i>TIGER 배당커버드콜 <input type="text" inputmode="numeric" id="q2" value="0" style="width:82px"> 주</label></div>
-      <div class="nums"><label style="width:100%"><i class="sw" style="background:#7B5EA7"></i>JEPQ <input type="text" inputmode="numeric" id="q3" value="0" style="width:82px"> 주</label></div>
-      <div class="nums"><label style="width:100%"><i class="sw" style="background:#B0431F"></i>TIGER 나스닥100 데일리 <input type="text" inputmode="numeric" id="q4" value="0" style="width:82px"> 주</label></div>
-      <div class="nums"><label style="width:100%"><i class="sw" style="background:#9A968A"></i>현금 <input type="text" inputmode="numeric" id="qcash" value="0" style="width:110px"> 원</label></div>
+      <div class="hrow"><div class="nums" style="margin-bottom:2px"><label style="width:100%"><i class="sw" style="background:#0F6E56"></i>KODEX 200타겟위클리 <span class="code">498400</span> <input type="text" inputmode="numeric" id="q0" value="0" style="width:82px"> 주</label><b class="hpct" id="q0p">0%</b></div><div class="hbar"><span id="q0b" style="background:#0F6E56;width:0%"></span></div><div class="n" id="q0d" style="margin:2px 0 8px"></div></div>
+      <div class="hrow"><div class="nums" style="margin-bottom:2px"><label style="width:100%"><i class="sw" style="background:#C08A3E"></i>KODEX 금융고배당TOP10 <span class="code">498410</span> <input type="text" inputmode="numeric" id="q1" value="0" style="width:82px"> 주</label><b class="hpct" id="q1p">0%</b></div><div class="hbar"><span id="q1b" style="background:#C08A3E;width:0%"></span></div><div class="n" id="q1d" style="margin:2px 0 8px"></div></div>
+      <div class="hrow"><div class="nums" style="margin-bottom:2px"><label style="width:100%"><i class="sw" style="background:#3E7CA3"></i>TIGER 배당커버드콜 <span class="code">472150</span> <input type="text" inputmode="numeric" id="q2" value="0" style="width:82px"> 주</label><b class="hpct" id="q2p">0%</b></div><div class="hbar"><span id="q2b" style="background:#3E7CA3;width:0%"></span></div><div class="n" id="q2d" style="margin:2px 0 8px"></div></div>
+      <div class="hrow"><div class="nums" style="margin-bottom:2px"><label style="width:100%"><i class="sw" style="background:#7B5EA7"></i>JEPQ <span class="code">미국</span> <input type="text" inputmode="numeric" id="q3" value="0" style="width:82px"> 주</label><b class="hpct" id="q3p">0%</b></div><div class="hbar"><span id="q3b" style="background:#7B5EA7;width:0%"></span></div><div class="n" id="q3d" style="margin:2px 0 8px"></div></div>
+      <div class="hrow"><div class="nums" style="margin-bottom:2px"><label style="width:100%"><i class="sw" style="background:#B0431F"></i>TIGER 나스닥100 데일리 <span class="code">486290</span> <input type="text" inputmode="numeric" id="q4" value="0" style="width:82px"> 주</label><b class="hpct" id="q4p">0%</b></div><div class="hbar"><span id="q4b" style="background:#B0431F;width:0%"></span></div><div class="n" id="q4d" style="margin:2px 0 8px"></div></div>
+      <div class="hrow"><div class="nums" style="margin-bottom:2px"><label style="width:100%"><i class="sw" style="background:#9A968A"></i>현금 <input type="text" inputmode="numeric" id="qcash" value="0" style="width:110px"> 원</label><b class="hpct" id="qcashp">0%</b></div><div class="hbar"><span id="qcashb" style="background:#9A968A;width:0%"></span></div><div class="n" id="qcashd" style="margin:2px 0 8px"></div></div>
       <div class="rl"><span class="n" id="holdSum"></span></div>
     </div>
     <div id="weightBox">
     <div class="row">
-      <div class="rl"><span><i class="sw" style="background:#0F6E56"></i>KODEX 200타겟위클리</span><span class="v" id="w0p">50%</span></div>
+      <div class="rl"><span><i class="sw" style="background:#0F6E56"></i>KODEX 200타겟위클리 <span class="code">498400</span></span><span class="v"><input type="text" inputmode="numeric" class="wnum" id="w0p" value="50">%</span></div>
       <input type="range" id="w0" min="0" max="100" step="1" value="50">
       <div class="rl"><span class="n" id="w0d"></span></div>
     </div>
     <div class="row">
-      <div class="rl"><span><i class="sw" style="background:#C08A3E"></i>KODEX 금융고배당TOP10</span><span class="v" id="w1p">50%</span></div>
+      <div class="rl"><span><i class="sw" style="background:#C08A3E"></i>KODEX 금융고배당TOP10 <span class="code">498410</span></span><span class="v"><input type="text" inputmode="numeric" class="wnum" id="w1p" value="50">%</span></div>
       <input type="range" id="w1" min="0" max="100" step="1" value="50">
       <div class="rl"><span class="n" id="w1d"></span></div>
     </div>
     <div class="row">
-      <div class="rl"><span><i class="sw" style="background:#4E86A8"></i>TIGER 배당커버드콜액티브</span><span class="v" id="w2p">0%</span></div>
+      <div class="rl"><span><i class="sw" style="background:#4E86A8"></i>TIGER 배당커버드콜액티브 <span class="code">472150</span></span><span class="v"><input type="text" inputmode="numeric" class="wnum" id="w2p" value="0">%</span></div>
       <input type="range" id="w2" min="0" max="100" step="1" value="0">
       <div class="rl"><span class="n" id="w2d"></span></div>
     </div>
     <div class="row">
-      <div class="rl"><span><i class="sw" style="background:#7B5EA7"></i>JEPQ (미국)</span><span class="v" id="w3p">0%</span></div>
+      <div class="rl"><span><i class="sw" style="background:#7B5EA7"></i>JEPQ <span class="code">미국</span></span><span class="v"><input type="text" inputmode="numeric" class="wnum" id="w3p" value="0">%</span></div>
       <input type="range" id="w3" min="0" max="100" step="1" value="0">
       <div class="rl"><span class="n" id="w3d"></span></div>
     </div>
     <div class="row">
-      <div class="rl"><span><i class="sw" style="background:#B0431F"></i>TIGER 나스닥100 데일리</span><span class="v" id="w4p">0%</span></div>
+      <div class="rl"><span><i class="sw" style="background:#B0431F"></i>TIGER 나스닥100 데일리 <span class="code">486290</span></span><span class="v"><input type="text" inputmode="numeric" class="wnum" id="w4p" value="0">%</span></div>
       <input type="range" id="w4" min="0" max="100" step="1" value="0">
       <div class="rl"><span class="n" id="w4d"></span></div>
     </div>
     <div class="row">
-      <div class="rl"><span><i class="sw" style="background:#B9B7AC"></i>현금 (미투자)</span><span class="v" id="w5p">0%</span></div>
+      <div class="rl"><span><i class="sw" style="background:#B9B7AC"></i>현금 (미투자)</span><span class="v"><input type="text" inputmode="numeric" class="wnum" id="w5p" value="0">%</span></div>
       <input type="range" id="w5" min="0" max="100" step="1" value="0">
       <div class="rl"><span class="n" id="w5d"></span></div>
     </div>
@@ -193,11 +200,11 @@ table.t th:first-child,table.t td:first-child{text-align:left}
     </div>
     <div id="priceBox" style="display:none">
       <div class="nums">
-        <label>200타겟위클리 <input type="text" inputmode="numeric" id="p0" value="20,690" style="width:78px"></label>
-        <label>금융고배당 <input type="text" inputmode="numeric" id="p1" value="11,901" style="width:78px"></label>
-        <label>TIGER배당 <input type="text" inputmode="numeric" id="p2" value="20,964" style="width:78px"></label>
+        <label>498400 <input type="text" inputmode="numeric" id="p0" value="20,690" style="width:78px"></label>
+        <label>498410 <input type="text" inputmode="numeric" id="p1" value="11,901" style="width:78px"></label>
+        <label>472150 <input type="text" inputmode="numeric" id="p2" value="20,964" style="width:78px"></label>
         <label>JEPQ($) <input type="text" inputmode="decimal" id="p3" value="59.78" style="width:62px"></label>
-        <label>TIGER나스닥 <input type="text" inputmode="numeric" id="p4" value="10,645" style="width:78px"></label>
+        <label>486290 <input type="text" inputmode="numeric" id="p4" value="10,645" style="width:78px"></label>
       </div>
     </div>
     <div class="nums" style="margin-bottom:8px">
@@ -317,6 +324,7 @@ function pick(f,arrSorted,arrRaw,p){
   return quantile(arrSorted,p);
 }
 
+function setWnum(i,v){ const e=$('w'+i+'p'); if(e&&document.activeElement!==e) e.value=Math.round(v*100); }
 function rebalance(ch){
   const v=Math.max(0,Math.min(100,num('w'+ch))); $('w'+ch).value=v;
   const others=[0,1,2,3,4,5].filter(i=>i!==ch), rest=100-v;
@@ -373,11 +381,11 @@ var calc=function(){
   $('heroCap').textContent=won(cap);
   $('heroPct').textContent=cap>0?(N/cap*100).toFixed(2)+'%':'—';
 
-  $('w5p').textContent=Math.round(w[CASH]*100)+'%';
+  setWnum(5,w[CASH]);
   $('w5d').textContent=w[CASH]>0?wonK(cashAmt)+(cashR>0?' · 연 '+num('cash').toFixed(1)+'% · 월 '+won(cashNet/12):' · 이자 없음'):'없음';
   $('cashv').textContent=num('cash').toFixed(1)+'%';
   F.forEach((f,i)=>{
-    $('w'+i+'p').textContent=Math.round(w[i]*100)+'%';
+    setWnum(i,w[i]);
     $('w'+i+'d').textContent=w[i]>0
       ?(mode==='amt'
         ? shares[i].toLocaleString('ko-KR')+'주 · 주당 '+(F[i].usd?'$'+perSh[i].toFixed(3):Math.round(perSh[i])+'원')+' · 월 '+won(net[i]/12)
@@ -390,7 +398,19 @@ var calc=function(){
   $('weightBox').style.display=hold?'none':'block';
   $('capLab').style.display=hold?'none':'inline';
   $('priceBox').style.display=(mode==='amt'||hold)?'block':'none';
-  if(hold) $('holdSum').textContent='평가금액 합계 '+won(cap)+' (주식 '+won(cap-cashAmt)+' + 현금 '+won(cashAmt)+')';
+  if(hold){
+    $('holdSum').textContent='평가금액 합계 '+won(cap)+' (주식 '+won(cap-cashAmt)+' + 현금 '+won(cashAmt)+')';
+    IDX.forEach(i=>{
+      const pct=cap>0?amt[i]/cap*100:0;
+      $('q'+i+'p').textContent=pct.toFixed(1)+'%';
+      $('q'+i+'b').style.width=pct+'%';
+      $('q'+i+'d').textContent=amt[i]>0?'평가 '+won(amt[i])+' · 세후 월 '+won(net[i]/12):'';
+    });
+    const cp=cap>0?cashAmt/cap*100:0;
+    $('qcashp').textContent=cp.toFixed(1)+'%';
+    $('qcashb').style.width=cp+'%';
+    $('qcashd').textContent=cashAmt>0?(cashNet>0?'세후 월 '+won(cashNet/12):'이자 0%'):'';
+  }
   $('priceBox').style.display=mode==='amt'?'block':'none';
   $('pctv').textContent=p===0?'역대 최저':p===1?'역대 최고':'하위 '+Math.round(p*100)+'%';
   $('taxv').textContent=num('tax').toFixed(1)+'%';
@@ -450,7 +470,15 @@ var calc=function(){
   $('warnBox').innerHTML=ws.map(x=>'<div>'+x+'</div>').join('');
 };
 
-[0,1,2,3,4,5].forEach(i=>$('w'+i).addEventListener('input',()=>{rebalance(i);calc();}));
+[0,1,2,3,4,5].forEach(i=>{
+  $('w'+i).addEventListener('input',()=>{rebalance(i);calc();});
+  const n=$('w'+i+'p');
+  const commit=()=>{ let v=parseFloat(String(n.value).replace(/[^0-9.]/g,'')); if(isNaN(v)) v=0;
+    v=Math.max(0,Math.min(100,Math.round(v))); $('w'+i).value=v; rebalance(i); n.blur(); calc(); };
+  n.addEventListener('change',commit);
+  n.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); commit(); } });
+  n.addEventListener('focus',()=>{ try{n.select();}catch(e){} });
+});
 ['cap','fx','pctl','tax','cash','p0','p1','p2','p3','p4','q0','q1','q2','q3','q4','qcash'].forEach(id=>$(id).addEventListener('input',()=>calc()));
 $('inpSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   hold=b.dataset.h==='1';[...$('inpSeg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));calc();});
@@ -617,7 +645,7 @@ function buildCard(){
   const shortN=['KODEX 200타겟위클리','KODEX 금융고배당TOP10','TIGER 배당커버드콜','JEPQ','TIGER 나스닥100 데일리'];
   const cols=['#0F6E56','#C08A3E','#3E7CA3','#7B5EA7','#B0431F','#9A968A'];
   const rows=[];
-  F.forEach((f,i)=>{ if(L.w[i]>0) rows.push({n:shortN[i],c:cols[i],w:L.w[i],y:L.yl[i],net:L.net[i]}); });
+  F.forEach((f,i)=>{ if(L.w[i]>0) rows.push({n:shortN[i],code:(f.code==='JEPQ'?'NASDAQ':f.code),c:cols[i],w:L.w[i],y:L.yl[i],net:L.net[i]}); });
   if(L.w[5]>0) rows.push({n:'현금',c:cols[5],w:L.w[5],y:(parseFloat($('cash').value)||0)/100,net:L.cashNet});
   const t=new Date(), ds=t.getFullYear()+'.'+String(t.getMonth()+1).padStart(2,'0')+'.'+String(t.getDate()).padStart(2,'0');
   const baseTxt=L.basis==='last'?'최근 1회 실적':L.basis==='ttm'?'최근 12개월 평균':'과거 하위 '+Math.round(L.p*100)+'% · 보수적 가정';
@@ -643,19 +671,25 @@ function buildCard(){
     const A=p(R,a0),B=p(R,a1),C=p(r0,a1),D=p(r0,a0);
     g+='<path d="M'+A[0]+' '+A[1]+' A'+R+' '+R+' 0 '+big+' 1 '+B[0]+' '+B[1]
       +' L'+C[0]+' '+C[1]+' A'+r0+' '+r0+' 0 '+big+' 0 '+D[0]+' '+D[1]+' Z" fill="'+rw.c+'"/>';
+    if(rw.w>=0.06){ const am=(a0+a1)/2, M=p((R+r0)/2,am);
+      g+='<text x="'+M[0]+'" y="'+(parseFloat(M[1])+5)+'" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">'+Math.round(rw.w*100)+'%</text>'; }
     a0=a1;
   });
   g+='<text x="'+cx+'" y="'+(cy-4)+'" font-size="13" fill="#6B6F6A" text-anchor="middle">구성</text>';
-  g+='<text x="'+cx+'" y="'+(cy+22)+'" font-size="22" font-weight="700" fill="#14171A" text-anchor="middle">'+rows.length+'종목</text>';
+  g+='<text x="'+cx+'" y="'+(cy+22)+'" font-size="22" font-weight="700" fill="#14171A" text-anchor="middle">'+rows.filter(r=>r.n!=='현금').length+'종목</text>';
 
   // ── 종목 리스트 ──
   let ly=HD+40;
   rows.forEach(rw=>{
     const x=340;
     g+='<rect x="'+x+'" y="'+ly+'" width="'+(W-52-x)+'" height="62" fill="#F6F5F0"/>';
-    g+='<rect x="'+x+'" y="'+ly+'" width="6" height="62" fill="'+rw.c+'"/>';
-    g+='<text x="'+(x+22)+'" y="'+(ly+27)+'" font-size="17" font-weight="600" fill="#14171A">'+esc(rw.n)+'</text>';
-    g+='<text x="'+(x+22)+'" y="'+(ly+48)+'" font-size="13" fill="#6B6F6A">비중 '+Math.round(rw.w*100)+'%  ·  연 '+(rw.y*100).toFixed(1)+'%  ·  '+esc(won(L.cap*rw.w))+'</text>';
+    g+='<rect x="'+x+'" y="'+ly+'" width="74" height="62" fill="'+rw.c+'"/>';
+    g+='<text x="'+(x+37)+'" y="'+(ly+39)+'" font-size="21" font-weight="800" fill="#FFFFFF" text-anchor="middle">'+Math.round(rw.w*100)+'%</text>';
+    const tx=x+90;
+    g+='<text x="'+tx+'" y="'+(ly+27)+'" font-size="17" font-weight="600" fill="#14171A">'+esc(rw.n)+'</text>';
+    g+='<text x="'+tx+'" y="'+(ly+48)+'" font-size="13" fill="#6B6F6A">'
+      +(rw.code?'<tspan font-weight="700" fill="#14171A">'+esc(rw.code)+'</tspan>  ·  ':'')
+      +'연 '+(rw.y*100).toFixed(1)+'%  ·  '+esc(won(L.cap*rw.w))+'</text>';
     g+='<text x="'+rx+'" y="'+(ly+40)+'" font-size="26" font-weight="700" fill="#14171A" text-anchor="end">'+esc(won(rw.net/12))+'</text>';
     ly+=74;
   });
